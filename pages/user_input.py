@@ -90,7 +90,7 @@ Contact from: {actor}
 
 Good news - you were NOT infected this time! However, you are still at risk.
 
-Please visit https://wmm-2026.streamlit.app/ to view your status.
+Please visit https://wmm-2026-fall.streamlit.app/ to view your status.
 
 Stay safe!
 
