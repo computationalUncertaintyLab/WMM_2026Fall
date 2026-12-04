@@ -160,6 +160,8 @@ def show_cumulative_plots():
     interactions['datetime'] = pd.to_datetime(interactions['timestamp'])
     interactions['hour'] = interactions['datetime'].dt.floor("h")  # hourly bin (pandas 2.2+ uses "h", not "H")
     
+    st.metric("Total Infections", int((interactions['success'] == 1).sum()))
+    
     # Create two columns for the visualizations
     col1, col2 = st.columns(2)
     
@@ -223,23 +225,9 @@ def infection_viz():
 def refresh_data_from_s3():
     """Refresh the dataset from S3 to get the latest data"""
     try:
-        import boto3
-        from io import BytesIO
-        
-        AWS_S3_BUCKET = "wmm-2026fall"
-        AWS_ACCESS_KEY_ID = st.secrets["AWS_ACCESS_KEY_ID"]
-        AWS_SECRET_ACCESS_KEY = st.secrets["AWS_SECRET_ACCESS_KEY"]
-        
-        s3_client = boto3.client(
-            "s3",
-            aws_access_key_id=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
-        )
-        
-        # Read the latest data from S3
-        s3_obj = s3_client.get_object(Bucket=AWS_S3_BUCKET, Key="interactions.csv")
-        st.session_state.dataset = pd.read_csv(BytesIO(s3_obj['Body'].read()))
-        
+        from s3_data import load_interactions
+        st.session_state.dataset = load_interactions()
+
     except Exception as e:
         print(f"Warning: Failed to refresh data from S3: {str(e)}")
         # If refresh fails, continue with existing session data

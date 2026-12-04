@@ -4,7 +4,8 @@ import pandas as pd
 
 from streamlit_player import st_player
 from datetime import datetime, timedelta
-import boto3
+
+from s3_data import AWS_S3_BUCKET, read_interactions_uncached, write_interactions
 
 from streamlit_autorefresh import st_autorefresh
 
@@ -22,26 +23,14 @@ def save_dataset_to_csv_and_s3(new_row_df):
     # This prevents race conditions when multiple users submit simultaneously
     
     try:
-        AWS_S3_BUCKET         = "wmm-2026fall"
-        AWS_ACCESS_KEY_ID     = st.secrets["AWS_ACCESS_KEY_ID"]
-        AWS_SECRET_ACCESS_KEY = st.secrets["AWS_SECRET_ACCESS_KEY"]
-        
-        s3_client = boto3.client(
-            "s3",
-            aws_access_key_id=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
-        )
-        
         # Read the current data from S3 (get the latest version)
-        from io import BytesIO
-        s3_obj = s3_client.get_object(Bucket=AWS_S3_BUCKET, Key="interactions.csv")
-        latest_dataset = pd.read_csv(BytesIO(s3_obj['Body'].read()))
+        latest_dataset = read_interactions_uncached()
         
         # Append the new row
         updated_dataset = pd.concat([latest_dataset, new_row_df], ignore_index=True)
         
         # Upload the updated dataset to S3
-        s3_client.put_object(Bucket=AWS_S3_BUCKET, Key="interactions.csv", Body=updated_dataset.to_csv(index=False).encode('utf-8'))
+        write_interactions(updated_dataset)
         print(f"Successfully uploaded to S3: {AWS_S3_BUCKET}/interactions.csv")
         
         # Update session state with the latest data
@@ -136,22 +125,10 @@ def add_user_data_to_database( actor, audience , infection_or_intervention = Non
     import numpy as np
     from datetime import datetime, timedelta
     from time import sleep
-    from io import BytesIO
 
     # Refresh dataset from S3 to get latest data before validation
     try:
-        AWS_S3_BUCKET = "wmm-2026fall"
-        AWS_ACCESS_KEY_ID = st.secrets["AWS_ACCESS_KEY_ID"]
-        AWS_SECRET_ACCESS_KEY = st.secrets["AWS_SECRET_ACCESS_KEY"]
-        
-        s3_client = boto3.client(
-            "s3",
-            aws_access_key_id=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
-        )
-        
-        s3_obj = s3_client.get_object(Bucket=AWS_S3_BUCKET, Key="interactions.csv")
-        st.session_state.dataset = pd.read_csv(BytesIO(s3_obj['Body'].read()))
+        st.session_state.dataset = read_interactions_uncached()
     except Exception as e:
         print(f"Warning: Could not refresh data from S3: {str(e)}")
         # Continue with existing session data if refresh fails

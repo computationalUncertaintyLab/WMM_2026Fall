@@ -3,17 +3,11 @@
 import streamlit as st
 
 from pages import user_input, login
-
-import boto3
-import pandas as pd
+from s3_data import load_interactions
 
 def attach_WMM_data():
-    AWS_S3_BUCKET     = "wmm-2026fall"
-    AWS_ACCESS_KEY_ID = st.secrets["AWS_ACCESS_KEY_ID"]
-    AWS_SECRET_ACCESS_KEY = st.secrets["AWS_SECRET_ACCESS_KEY"]
     if 'dataset' not in st.session_state:
-        st.session_state.dataset = pd.read_csv(f"s3://{AWS_S3_BUCKET}/interactions.csv"
-                                              ,storage_options={"key"   : AWS_ACCESS_KEY_ID,"secret": AWS_SECRET_ACCESS_KEY})
+        st.session_state.dataset = load_interactions()
     #if 'intervention_group' not in st.session_state:
     #    intervention_group = pd.read_csv(f"s3://{AWS_S3_BUCKET}/intervention_group_2025.csv"
     #                                                      ,storage_options={"key"   : AWS_ACCESS_KEY_ID,"secret": AWS_SECRET_ACCESS_KEY})
